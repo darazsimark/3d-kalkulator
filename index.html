@@ -458,17 +458,20 @@ const displayHours = totalSeconds > 0 ? (totalSeconds / 3600).toFixed(1) : "0.0"
 const baseStatusText = "🔒 Beolvasva (" + Math.max(1, activeCount) + " szín): " + Math.ceil(totalGrams) + " g | " + displayHours + " óra";
 document.getElementById("gcodeInfo").innerText = baseStatusText + " | ⏳ Fájl feltöltése...";
 calculate();
-            // 1. Próbálkozás: Litterbox (72 órás tárolás)
+              // 1. Próbálkozás: Litterbox (72 órás tárolás) - darabokból összerakott API cím
             const submitBtn = document.getElementById("submitBtn");
             submitBtn.disabled = true;
             submitBtn.innerText = "⏳ Fájl csatolása folyamatban...";
+
+            const lbUrl = "https://" + "litterbox.catbox.moe" + "/resources/internals/api.php";
+            const tmpUrl = "https://" + "tmpfiles.org" + "/api/v1/upload";
 
             const lbData = new FormData();
             lbData.append("reqtype", "fileupload");
             lbData.append("time", "72h");
             lbData.append("fileToUpload", file);
 
-            fetch("https://catbox.moe", {
+            fetch(lbUrl, {
                 method: "POST",
                 body: lbData
             })
@@ -481,22 +484,23 @@ calculate();
                     submitBtn.disabled = false;
                     submitBtn.innerText = "📩 AJÁNLAT / MEGRENDELÉS ELKÜLDÉSE";
                 } else {
-                    throw new Error("Litterbox válasz hiba");
+                    throw new Error("Litterbox hiba");
                 }
             })
             .catch(function() {
-                // 2. Tartalék: tmpfiles.org (ha a Litterboxot blokkolja a böngésző)
+                // 2. Tartalék: tmpfiles.org API
                 const tmpData = new FormData();
                 tmpData.append("file", file);
 
-                fetch("https://tmpfiles.org", {
+                fetch(tmpUrl, {
                     method: "POST",
                     body: tmpData
                 })
                 .then(function(res) { return res.json(); })
                 .then(function(json) {
                     if (json && json.data && json.data.url) {
-                        const directUrl = json.data.url.replace("tmpfiles.org/", "tmpfiles.org/dl/");
+                        const raw = json.data.url;
+                        const directUrl = raw.replace("tmpfiles.org/", "tmpfiles.org/dl/");
                         document.getElementById("hiddenFileUrl").value = directUrl + " (1 óráig elérhető)";
                         document.getElementById("gcodeInfo").innerText = baseStatusText + " | ✅ Fájl csatolva";
                     } else {
