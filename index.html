@@ -204,7 +204,7 @@
     </div>
 
     <!-- IDE ÍRD BE A SAJÁT E-MAIL CÍMEDET A FORMSUBMIT.CO/ UTÁN! -->
-    <form class="card" id="orderForm" action="https://formsubmit.co/darazsimark@gmail.com" method="POST" enctype="multipart/form-data">
+    <form class="card" id="orderForm" action="https://formsubmit.co/darazsimark@gmail.com" method="POST" enctype="multipart/form-data" onsubmit="downloadReceipt()">
         <div class="card-title">2. Megrendelés / Ajánlat elküldése</div>
 
         <div class="row">
@@ -239,8 +239,7 @@
         <input type="hidden" name="Kalkulált végösszeg" id="hiddenTotal">
         <input type="hidden" name="Részletek" id="hiddenDetails">
         <input type="hidden" name="_subject" value="Új 3D nyomtatási ajánlatkérés">
-        <textarea name="_autoresponse" id="hiddenAutoresponse" style="display:none;"></textarea>
-        //<input type="hidden" name="_autoresponse" id="hiddenAutoresponse" value="Köszönjük a 3D nyomtatási ajánlatkérésedet!">
+        <input type="hidden" name="_autoresponse" id="hiddenAutoresponse" value="Köszönjük a 3D nyomtatási ajánlatkérésedet!">
 
         <button type="submit" id="submitBtn" class="submit-btn">📩 AJÁNLAT / MEGRENDELÉS ELKÜLDÉSE</button>
         <div class="note">Az ajánlatkérés elküldése nem jár fizetési kötelezettséggel, e-mailben egyeztetjük a részleteket.</div>
@@ -311,6 +310,31 @@ document.getElementById("colorCount").value = "1";
 setFieldsDisabled(false);
 calculate();
 }
+function downloadReceipt() {
+        const custName = document.getElementById("customerName").value || "Megrendelő";
+        const total = document.getElementById("hiddenTotal").value;
+        const details = document.getElementById("hiddenDetails").value;
+        const job = document.getElementById("jobName").value || "Egyedi 3D nyomtatás";
+        const nl = String.fromCharCode(10);
+
+        const text = 
+            "=== 3D NYOMTATÁSI AJÁNLATKÉRÉS BIZONYLAT ===" + nl + nl +
+            "Kedves " + custName + "!" + nl +
+            "Köszönöm a megkeresést! Az alábbi adatokkal rögzítettem az igényedet:" + nl + nl +
+            "Projekt neve: " + job + nl +
+            "Becsült végösszeg: " + total + nl + nl +
+            "Részletek:" + nl + details + nl + nl +
+            "Hamarosan felveszem veled a kapcsolatot e-mailben!" + nl +
+            "Dátum: " + new Date().toLocaleDateString("hu-HU");
+
+        const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "3D_Ajanlat_Bizonylat.txt";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
         function calculate() {
         const mat = document.getElementById("material").value;
         const singleGrams = Math.max(0, parseFloat(document.getElementById("grams").value) || 0);
@@ -356,14 +380,6 @@ calculate();
 
         const custInput = document.getElementById("customerName");
         const custName = custInput && custInput.value.trim() ? custInput.value.trim() : "Megrendelő";
-
-        document.getElementById("hiddenAutoresponse").value =
-            "Kedves " + custName + "!" + nl + nl +
-            "Köszönöm a 3D nyomtatási ajánlatkérésedet! Az alábbi adatokkal rögzítettem az igényedet:" + nl + nl +
-            "Becsült végösszeg: " + total.toLocaleString("hu-HU") + " Ft (" + qty + " db)" + nl +
-            "Anyag: " + mat + " (" + colorCount + " szín: " + colorText + ")" + nl +
-            "Összsúly: " + Math.round(totalGrams) + " g | Összidő: " + totalHours.toFixed(1) + " óra" + nl + nl +
-            "Hamarosan felveszem Veled a kapcsolatot a részletek egyeztetése miatt." + nl;
             }
 function extractSecondsFromText(txt) {
 let sec = 0;
