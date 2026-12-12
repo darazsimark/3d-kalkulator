@@ -458,14 +458,20 @@ document.getElementById("material").value = firstMat;
 if (detectedColorNames.length > 0) {
 document.getElementById("color").value = detectedColorNames.join(", ");
 }
-if (activeCount > 0) {
-const clampedCount = activeCount >= 4 ? "4" : String(activeCount);
-document.getElementById("colorCount").value = clampedCount;
-gcodeColorSummary = activeDetails.join(", ");
-const bd = document.getElementById("gcodeBreakdown");
-bd.innerHTML = activeDetails.join("<br>");
-bd.style.display = "block";
-}
+            if (activeCount > 0) {
+                const clampedCount = activeCount >= 4 ? "4" : String(activeCount);
+                document.getElementById("colorCount").value = clampedCount;
+                gcodeColorSummary = activeDetails.join(", ");
+                
+                const bd = document.getElementById("gcodeBreakdown");
+                bd.innerHTML = "";
+                for (let m = 0; m < activeDetails.length; m++) {
+                    const rowDiv = document.createElement("div");
+                    rowDiv.innerText = activeDetails.at(m);
+                    bd.appendChild(rowDiv);
+                }
+                bd.style.display = "block";
+            }
 setFieldsDisabled(true);
 const displayHours = totalSeconds > 0 ? (totalSeconds / 3600).toFixed(1) : "0.0";
 const baseStatusText = "🔒 Beolvasva (" + Math.max(1, activeCount) + " szín): " + Math.ceil(totalGrams) + " g " + displayHours + " óra";
