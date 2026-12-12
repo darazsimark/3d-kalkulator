@@ -208,13 +208,14 @@
         <div class="card-title">2. Megrendelés / Ajánlat elküldése</div>
 
         <div class="row">
-            <div class="col">
+                        <div class="col">
                 <label>Neved *</label>
-                <input type="text" name="Megrendelő neve" required placeholder="Kiss János">
+                <input type="text" id="customerName" name="Megrendelő neve" required placeholder="Kiss János" oninput="calculate()">
             </div>
+
             <div class="col">
                 <label>E-mail címed *</label>
-                <input type="email" name="Email" required placeholder="janos@email.hu">
+                <input type="email" name="email" required placeholder="janos@email.hu">
             </div>
         </div>
 
@@ -239,6 +240,7 @@
         <input type="hidden" name="Részletek" id="hiddenDetails">
         <input type="hidden" name="_subject" value="Új 3D nyomtatási ajánlatkérés">
         <input type="hidden" name="_captcha" value="false">
+        <input type="hidden" name="_autoresponse" id="hiddenAutoresponse" value="Köszönjük a 3D nyomtatási ajánlatkérésedet!">
 
         <button type="submit" id="submitBtn" class="submit-btn">📩 AJÁNLAT / MEGRENDELÉS ELKÜLDÉSE</button>
         <div class="note">Az ajánlatkérés elküldése nem jár fizetési kötelezettséggel, e-mailben egyeztetjük a részleteket.</div>
@@ -309,7 +311,7 @@ document.getElementById("colorCount").value = "1";
 setFieldsDisabled(false);
 calculate();
 }
-    function calculate() {
+        function calculate() {
         const mat = document.getElementById("material").value;
         const singleGrams = Math.max(0, parseFloat(document.getElementById("grams").value) || 0);
         const singleHours = Math.max(0, parseFloat(document.getElementById("hours").value) || 0);
@@ -351,7 +353,18 @@ calculate();
             "Darabszám: " + qty + " db" + nl +
             "Forrás: " + lockFlag +
             formattedBreakdown;
-    }
+
+        const custInput = document.getElementById("customerName");
+        const custName = custInput && custInput.value.trim() ? custInput.value.trim() : "Megrendelő";
+
+        document.getElementById("hiddenAutoresponse").value =
+            "Kedves " + custName + "!" + nl + nl +
+            "Köszönöm a 3D nyomtatási ajánlatkérésedet! Az alábbi adatokkal rögzítettem az igényedet:" + nl + nl +
+            "Becsült végösszeg: " + total.toLocaleString("hu-HU") + " Ft (" + qty + " db)" + nl +
+            "Anyag: " + mat + " (" + colorCount + " szín: " + colorText + ")" + nl +
+            "Összsúly: " + Math.round(totalGrams) + " g | Összidő: " + totalHours.toFixed(1) + " óra" + nl + nl +
+            "Hamarosan felveszem Veled a kapcsolatot a részletek egyeztetése miatt." + nl;
+            }
 function extractSecondsFromText(txt) {
 let sec = 0;
 let currentNum = "";
