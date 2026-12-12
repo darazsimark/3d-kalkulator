@@ -204,17 +204,17 @@
     </div>
 
     <!-- IDE ÍRD BE A SAJÁT E-MAIL CÍMEDET A FORMSUBMIT.CO/ UTÁN! -->
-    <form class="card" id="orderForm" action="https://formsubmit.co/1175ab88ca4e27065f5b675d48675771" method="POST" enctype="multipart/form-data">
+    <form class="card" id="orderForm" action="https://formsubmit.co/darazsimark@gmail.com" method="POST" enctype="multipart/form-data">
         <div class="card-title">2. Megrendelés / Ajánlat elküldése</div>
 
         <div class="row">
             <div class="col">
                 <label>Neved *</label>
-                <input type="text" id="customerName" name="Megrendelo_Neve" required placeholder="Kiss János" oninput="calculate()">
+                <input type="text" name="Megrendelő neve" required placeholder="Kiss János">
             </div>
             <div class="col">
                 <label>E-mail címed *</label>
-                <input type="email" name="email" required placeholder="janos@email.hu">
+                <input type="email" name="Email" required placeholder="janos@email.hu">
             </div>
         </div>
 
@@ -225,19 +225,20 @@
             </div>
             <div class="col">
                 <label>Projekt / Modell neve</label>
-                <input type="text" id="jobName" name="Modell_Neve" placeholder="pl. Tartókonzol">
+                <input type="text" id="jobName" name="Modell neve" placeholder="pl. Tartókonzol">
             </div>
         </div>
 
         <div style="margin-bottom: 12px;">
             <label>Megjegyzés (pl. 3D modell linkje, kitöltés, átvétel módja)</label>
-            <textarea name="Megjegyzes" rows="3" placeholder="Ide írhatod a modell linkjét (pl. MakerWorld / Printables) vagy egyedi kérésedet..."></textarea>
+            <textarea name="Megjegyzés" rows="3" placeholder="Ide írhatod a modell linkjét (pl. MakerWorld / Printables) vagy egyedi kérésedet..."></textarea>
         </div>
 
         <input type="file" id="gcodeFile" name="attachment" accept=".gcode" style="display: none;">
-        <input type="hidden" name="Kalkulalt_Vegosszeg" id="hiddenTotal">
-        <input type="hidden" name="Reszletek" id="hiddenDetails">
+        <input type="hidden" name="Kalkulált végösszeg" id="hiddenTotal">
+        <input type="hidden" name="Részletek" id="hiddenDetails">
         <input type="hidden" name="_subject" value="Új 3D nyomtatási ajánlatkérés">
+        <input type="hidden" name="_captcha" value="false">
 
         <button type="submit" id="submitBtn" class="submit-btn">📩 AJÁNLAT / MEGRENDELÉS ELKÜLDÉSE</button>
         <div class="note">Az ajánlatkérés elküldése nem jár fizetési kötelezettséggel, e-mailben egyeztetjük a részleteket.</div>
@@ -252,7 +253,7 @@
             "ABS": 26,
             "TPU": 32
         },
-        machineHourRate: 450,
+machineHourRate: 450,
 extraColorFee: 300,
 setupFee: 500,
 minOrderTotal: 1500
@@ -330,20 +331,11 @@ document.getElementById("totalDisplay").innerText = total.toLocaleString("hu-HU"
 document.getElementById("unitDisplay").innerText = "Egységár: " + unit.toLocaleString("hu-HU") + " Ft / db";
 document.getElementById("totalStatsDisplay").innerText =
 "Összesen (" + qty + " db): " + totalHours.toFixed(1) + " óra nyomtatási idő | " + Math.round(totalGrams) + " g anyag";
-const nl = String.fromCharCode(10);
-const lockFlag = isGcodeLocked ? "G-code ellenőrzött" : "Kézi adat";
-const formattedBreakdown = gcodeColorSummary
-? nl + "G-code bontás:" + nl + "  • " + gcodeColorSummary.split(", ").join(nl + "  • ")
-: "";
+const lockFlag = isGcodeLocked ? " [G-code ellenőrzött]" : " [Kézi adat]";
+const breakdownNote = gcodeColorSummary ? " | G-code bontás: " + gcodeColorSummary : "";
 document.getElementById("hiddenTotal").value = total.toLocaleString("hu-HU") + " Ft (" + qty + " db)";
 document.getElementById("hiddenDetails").value =
-"Anyag: " + mat + nl +
-"Színek (" + colorCount + " db): " + colorText + nl +
-"Összsúly: " + Math.round(totalGrams) + " g" + nl +
-"Összidő: " + totalHours.toFixed(1) + " óra" + nl +
-"Darabszám: " + qty + " db" + nl +
-"Forrás: " + lockFlag +
-formattedBreakdown;
+"Anyag: " + mat + " (" + colorCount + " szín: " + colorText + ") | Összsúly: " + Math.round(totalGrams) + "g | Összidő: " + totalHours.toFixed(1) + " óra | Darab: " + qty + " db" + breakdownNote + lockFlag;
 }
 function extractSecondsFromText(txt) {
 let sec = 0;
@@ -459,8 +451,8 @@ bd.style.display = "block";
 }
 setFieldsDisabled(true);
 const displayHours = totalSeconds > 0 ? (totalSeconds / 3600).toFixed(1) : "0.0";
-const baseStatusText = "🔒 Beolvasva (" + Math.max(1, activeCount) + " szín): " + Math.ceil(totalGrams) + " g | " + displayHours + " óra";
-document.getElementById("gcodeInfo").innerText = baseStatusText + " | ✅ Fájl csatolva";
+const baseStatusText = "🔒 Beolvasva (" + Math.max(1, activeCount) + " szín): " + Math.ceil(totalGrams) + " g <br> " + displayHours + " óra";
+document.getElementById("gcodeInfo").innerText = baseStatusText + " <br> ✅ Fájl csatolva";
 calculate();
 };
 reader.readAsText(file);
