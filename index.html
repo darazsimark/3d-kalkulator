@@ -335,7 +335,7 @@ const lockFlag = isGcodeLocked ? " [G-code ellenőrzött]" : " [Kézi adat]";
 const breakdownNote = gcodeColorSummary ? " | G-code bontás: " + gcodeColorSummary : "";
 document.getElementById("hiddenTotal").value = total.toLocaleString("hu-HU") + " Ft (" + qty + " db)";
 document.getElementById("hiddenDetails").value =
-"Anyag: " + mat + " (" + colorCount + " szín: " + colorText + ") <br> Összsúly: " + Math.round(totalGrams) + "g | Összidő: " + totalHours.toFixed(1) + " óra | Darab: " + qty + " db" + breakdownNote + lockFlag;
+"Anyag: " + mat + " (" + colorCount + " szín: " + colorText + ") | Összsúly: " + Math.round(totalGrams) + "g | Összidő: " + totalHours.toFixed(1) + " óra | Darab: " + qty + " db" + breakdownNote + lockFlag;
 }
 function extractSecondsFromText(txt) {
 let sec = 0;
