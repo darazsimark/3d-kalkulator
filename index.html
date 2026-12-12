@@ -260,26 +260,41 @@ minOrderTotal: 1500
 };
 let isGcodeLocked = false;
 let gcodeColorSummary = "";
-function hexToHungarianColor(hex) {
-const clean = hex.trim().replace("#", "").toUpperCase();
-if (clean.length < 6) return "";
-const r = parseInt(clean.substring(0, 2), 16);
-const g = parseInt(clean.substring(2, 4), 16);
-const b = parseInt(clean.substring(4, 6), 16);
-if (isNaN(r) || isNaN(g) || isNaN(b)) return "#" + clean;
-if (r < 55 && g < 55 && b < 55) return "Fekete";
-if (r > 215 && g > 215 && b > 215) return "Fehér";
-if (Math.abs(r - g) < 25 && Math.abs(g - b) < 25) return "Szürke";
-if (r > 180 && g > 140 && b < 80) return "Sárga / Arany";
-if (r > 180 && g > 80 && b < 70) return "Narancs";
-if (r > 150 && g < 80 && b < 80) return "Piros";
-if (r > 150 && g < 100 && b > 140) return "Rózsaszín / Lila";
-if (b > 140 && r < 90 && g < 120) return "Kék";
-if (b > 140 && g > 140 && r < 90) return "Türkiz / Világoskék";
-if (g > 100 && r < 110 && b < 110) return "Zöld";
-if (r > 100 && g > 50 && b < 50) return "Barna";
-return "#" + clean;
-}
+    function hexToHungarianColor(hex) {
+        const clean = hex.trim().replace("#", "").toUpperCase();
+        if (clean.length < 6) return "";
+        const r = parseInt(clean.substring(0, 2), 16) / 255;
+        const g = parseInt(clean.substring(2, 4), 16) / 255;
+        const b = parseInt(clean.substring(4, 6), 16) / 255;
+        if (isNaN(r) || isNaN(g) || isNaN(b)) return "";
+
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        const l = (max + min) / 2;
+        const d = max - min;
+
+        if (l < 0.16) return "Fekete";
+        if (l > 0.88) return "Fehér";
+        if (d < 0.12) return "Szürke";
+
+        let h = 0;
+        if (max === r) {
+            h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+        } else if (max === g) {
+            h = ((b - r) / d + 2) * 60;
+        } else {
+            h = ((r - g) / d + 4) * 60;
+        }
+
+        if (h < 18 || h >= 340) return "Piros";
+        if (h < 42) return l < 0.42 ? "Barna" : "Narancs";
+        if (h < 68) return "Sárga";
+        if (h < 165) return "Zöld";
+        if (h < 195) return "Türkiz";
+        if (h < 255) return "Kék";
+        if (h < 295) return "Lila";
+        return "Rózsaszín";
+    }
 function setFieldsDisabled(disabled) {
 isGcodeLocked = disabled;
 document.getElementById("grams").disabled = disabled;
@@ -410,10 +425,12 @@ if (keyPart === "filament_type" && line.includes("=")) {
 const rightSide = line.split("=").at(1) || "";
 filamentTypes = rightSide.replace(/"/g, "").replace(/;/g, ",").split(",").map(s => s.trim().toUpperCase());
 }
-if (keyPart === "filament_colour" && line.includes("=")) {
-const rightSide = line.split("=").at(1) || "";
-filamentColors = rightSide.replace(/"/g, "").replace(/;/g, ",").split(",").map(s => hexToHungarianColor(s));
-}
+                if ((keyPart === "filament_colour" || keyPart === "extruder_colour") && line.includes("=")) {
+                    const rightSide = line.split("=").at(1) || "";
+                    const parsedColors = rightSide.replace(/"/g, "").replace(/;/g, ",").split(",").map(s => hexToHungarianColor(s));
+                    if (parsedColors.some(c => c !== "")) filamentColors = parsedColors;
+                }
+
 }
 let activeDetails = new Array();
 let detectedColorNames = new Array();
