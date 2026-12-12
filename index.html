@@ -332,10 +332,10 @@ document.getElementById("unitDisplay").innerText = "Egységár: " + unit.toLocal
 document.getElementById("totalStatsDisplay").innerText =
 "Összesen (" + qty + " db): " + totalHours.toFixed(1) + " óra nyomtatási idő | " + Math.round(totalGrams) + " g anyag";
 const lockFlag = isGcodeLocked ? " [G-code ellenőrzött]" : " [Kézi adat]";
-const breakdownNote = gcodeColorSummary ? " <br> G-code bontás: " + gcodeColorSummary : "";
+const breakdownNote = gcodeColorSummary ? " "<br>" G-code bontás: " + gcodeColorSummary : "";
 document.getElementById("hiddenTotal").value = total.toLocaleString("hu-HU") + " Ft (" + qty + " db)";
 document.getElementById("hiddenDetails").value =
-"Anyag: " + mat + " (" + colorCount + " szín: " + colorText + ") <br> Összsúly: " + Math.round(totalGrams) + "g <br> Összidő: " + totalHours.toFixed(1) + " óra <br> Darab: " + qty + " db" + breakdownNote + lockFlag;
+"Anyag: " + mat + " (" + colorCount + " szín: " + colorText + ")"<br>"Összsúly: " + Math.round(totalGrams) + "g"<br>"Összidő: " + totalHours.toFixed(1) + " óra"<br>"Darab: " + qty + " db" + breakdownNote + lockFlag;
 }
 function extractSecondsFromText(txt) {
 let sec = 0;
