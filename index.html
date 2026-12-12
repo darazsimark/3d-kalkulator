@@ -463,7 +463,7 @@ const clampedCount = activeCount >= 4 ? "4" : String(activeCount);
 document.getElementById("colorCount").value = clampedCount;
 gcodeColorSummary = activeDetails.join(", ");
 const bd = document.getElementById("gcodeBreakdown");
-bd.innerHTML = activeDetails.join(" ");
+bd.innerHTML = activeDetails.join("<br>");
 bd.style.display = "block";
 }
 setFieldsDisabled(true);
