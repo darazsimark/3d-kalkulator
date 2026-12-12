@@ -309,34 +309,49 @@ document.getElementById("colorCount").value = "1";
 setFieldsDisabled(false);
 calculate();
 }
-function calculate() {
-const mat = document.getElementById("material").value;
-const singleGrams = Math.max(0, parseFloat(document.getElementById("grams").value) || 0);
-const singleHours = Math.max(0, parseFloat(document.getElementById("hours").value) || 0);
-const qty = Math.max(1, parseInt(document.getElementById("qty").value) || 1);
-const colorCount = Math.max(1, parseInt(document.getElementById("colorCount").value) || 1);
-const colorText = document.getElementById("color").value;
-let selectedPrice = PRICING.materialPerGram.PLA;
-if (mat === "PETG") selectedPrice = PRICING.materialPerGram.PETG;
-if (mat === "ABS") selectedPrice = PRICING.materialPerGram.ABS;
-if (mat === "TPU") selectedPrice = PRICING.materialPerGram.TPU;
-const totalHours = singleHours * qty;
-const totalGrams = singleGrams * qty;
-const extraColorsCost = (colorCount - 1) * PRICING.extraColorFee;
-const singleCost = (singleGrams * selectedPrice) + (singleHours * PRICING.machineHourRate);
-let total = Math.round((singleCost * qty) + PRICING.setupFee + extraColorsCost);
-if (total < PRICING.minOrderTotal) total = PRICING.minOrderTotal;
-const unit = Math.round(total / qty);
-document.getElementById("totalDisplay").innerText = total.toLocaleString("hu-HU") + " Ft";
-document.getElementById("unitDisplay").innerText = "Egységár: " + unit.toLocaleString("hu-HU") + " Ft / db";
-document.getElementById("totalStatsDisplay").innerText =
-"Összesen (" + qty + " db): " + totalHours.toFixed(1) + " óra nyomtatási idő | " + Math.round(totalGrams) + " g anyag";
-const lockFlag = isGcodeLocked ? " [G-code ellenőrzött]" : " [Kézi adat]";
-const breakdownNote = gcodeColorSummary ? " | G-code bontás: " + gcodeColorSummary : "";
-document.getElementById("hiddenTotal").value = total.toLocaleString("hu-HU") + " Ft (" + qty + " db)";
-document.getElementById("hiddenDetails").value =
-"Anyag: " + mat + " (" + colorCount + " szín: " + colorText + ") | Összsúly: " + Math.round(totalGrams) + "g | Összidő: " + totalHours.toFixed(1) + " óra | Darab: " + qty + " db" + breakdownNote + lockFlag;
-}
+    function calculate() {
+        const mat = document.getElementById("material").value;
+        const singleGrams = Math.max(0, parseFloat(document.getElementById("grams").value) || 0);
+        const singleHours = Math.max(0, parseFloat(document.getElementById("hours").value) || 0);
+        const qty = Math.max(1, parseInt(document.getElementById("qty").value) || 1);
+        const colorCount = Math.max(1, parseInt(document.getElementById("colorCount").value) || 1);
+        const colorText = document.getElementById("color").value;
+
+        let selectedPrice = PRICING.materialPerGram.PLA;
+        if (mat === "PETG") selectedPrice = PRICING.materialPerGram.PETG;
+        if (mat === "ABS") selectedPrice = PRICING.materialPerGram.ABS;
+        if (mat === "TPU") selectedPrice = PRICING.materialPerGram.TPU;
+
+        const totalHours = singleHours * qty;
+        const totalGrams = singleGrams * qty;
+
+        const extraColorsCost = (colorCount - 1) * PRICING.extraColorFee;
+        const singleCost = (singleGrams * selectedPrice) + (singleHours * PRICING.machineHourRate);
+        let total = Math.round((singleCost * qty) + PRICING.setupFee + extraColorsCost);
+        if (total < PRICING.minOrderTotal) total = PRICING.minOrderTotal;
+        const unit = Math.round(total / qty);
+
+        document.getElementById("totalDisplay").innerText = total.toLocaleString("hu-HU") + " Ft";
+        document.getElementById("unitDisplay").innerText = "Egységár: " + unit.toLocaleString("hu-HU") + " Ft / db";
+        document.getElementById("totalStatsDisplay").innerText =
+            "Összesen (" + qty + " db): " + totalHours.toFixed(1) + " óra nyomtatási idő | " + Math.round(totalGrams) + " g anyag";
+
+        const nl = String.fromCharCode(10);
+        const lockFlag = isGcodeLocked ? "G-code ellenőrzött" : "Kézi adat";
+        const formattedBreakdown = gcodeColorSummary 
+            ? nl + "G-code bontás:" + nl + "  • " + gcodeColorSummary.split(", ").join(nl + "  • ") 
+            : "";
+
+        document.getElementById("hiddenTotal").value = total.toLocaleString("hu-HU") + " Ft (" + qty + " db)";
+        document.getElementById("hiddenDetails").value =
+            "Anyag: " + mat + nl +
+            "Színek (" + colorCount + " db): " + colorText + nl +
+            "Összsúly: " + Math.round(totalGrams) + " g" + nl +
+            "Összidő: " + totalHours.toFixed(1) + " óra" + nl +
+            "Darabszám: " + qty + " db" + nl +
+            "Forrás: " + lockFlag +
+            formattedBreakdown;
+    }
 function extractSecondsFromText(txt) {
 let sec = 0;
 let currentNum = "";
