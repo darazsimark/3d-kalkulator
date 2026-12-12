@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Nyomtatás Kalkulátor &amp; Ajánlatkérés</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --card: #161b22;
+            --border: #21262d;
+            --primary: #00e5ff;
+            --accent: #ff9100;
+            --text: #f0f6fc;
+            --muted: #8b949e;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px 16px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 580px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .header {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+        }
+        .header h1 { margin: 0 0 6px 0; font-size: 20px; color: var(--primary); }
+        .header p { margin: 0; font-size: 13px; color: var(--muted); }
+        .price-box {
+            margin-top: 16px;
+            background: var(--border);
+            border-radius: 14px;
+            padding: 14px;
+        }
+        .price-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        .price-value { font-size: 32px; font-weight: 800; color: #fff; margin: 4px 0; }
+        .unit-price { font-size: 13px; color: var(--primary); }
+        .total-stats { font-size: 12px; color: var(--accent); margin-top: 6px; font-weight: 600; }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 18px;
+        }
+        .card-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+        }
+        .upload-zone {
+            display: block;
+            border: 2px dashed var(--primary);
+            border-radius: 12px;
+            padding: 18px;
+            text-align: center;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-bottom: 12px;
+        }
+        .upload-zone:hover { background: rgba(0, 229, 255, 0.08); }
+        .upload-zone input { display: none; }
+        .gcode-status { font-size: 12px; color: var(--primary); margin-top: 6px; font-weight: 600; }
+        .gcode-breakdown {
+            margin-top: 8px;
+            text-align: left;
+            background: var(--bg);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            color: var(--text);
+            display: none;
+            line-height: 1.5;
+        }
+        .clear-btn {
+            display: none;
+            margin: 8px auto 0 auto;
+            background: rgba(255, 145, 0, 0.15);
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .row { display: flex; gap: 10px; margin-bottom: 10px; }
+        .col { flex: 1; }
+        label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+        input, select, textarea {
+            width: 100%;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 14px;
+            outline: none;
+            transition: opacity 0.2s, background 0.2s;
+        }
+        input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+        input:disabled, select:disabled {
+            opacity: 0.5;
+            background: #1c2128;
+            cursor: not-allowed;
+        }
+        button.submit-btn {
+            width: 100%;
+            background: var(--primary);
+            color: #00363d;
+            border: none;
+            padding: 15px;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        button.submit-btn:hover { opacity: 0.9; }
+        .note { font-size: 11px; color: var(--muted); text-align: center; margin-top: 8px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>🖨️ 3D NYOMTATÁSI KALKULÁTOR</h1>
+        <p>Töltsd fel a .gcode fájlt vagy add meg az adatokat az azonnali árajánlathoz!</p>
+        <div class="price-box">
+            <div class="price-label">Becsült végösszeg</div>
+            <div class="price-value" id="totalDisplay">1 500 Ft</div>
+            <div class="unit-price" id="unitDisplay">Egységár: 1 500 Ft / db</div>
+            <div class="total-stats" id="totalStatsDisplay">Összesen (1 db): 2.0 óra nyomtatási idő | 50 g anyag</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">1. Nyomtatási paraméterek</div>
+        
+        <label class="upload-zone" for="gcodeFile">
+            <div>📂 <strong>.gcode fájl betöltése</strong> (automatikus kitöltés és zárolás)</div>
+            <div style="font-size: 12px; color: var(--muted); margin-top: 4px;">Többszínű (AMS) fájlokat és színeket is automatikusan felismer.</div>
+            <div class="gcode-status" id="gcodeInfo"></div>
+            <div class="gcode-breakdown" id="gcodeBreakdown"></div>
+            <button type="button" class="clear-btn" id="clearGcodeBtn" onclick="resetGcodeLock(event)">✖ Fájl törlése (kézi szerkesztés)</button>
+            <input type="file" id="gcodeFile" accept=".gcode">
+        </label>
+
+        <div class="row">
+            <div class="col">
+                <label>Anyag típusa</label>
+                <select id="material" onchange="calculate()">
+                    <option value="PLA">PLA (Standard)</option>
+                    <option value="PETG">PETG (Strapabíró)</option>
+                    <option value="ABS">ABS / ASA (Hőálló)</option>
+                    <option value="TPU">TPU (Rugalmas)</option>
+                </select>
+            </div>
+            <div class="col">
+                <label>Színek száma</label>
+                <select id="colorCount" onchange="calculate()">
+                    <option value="1">1 szín (Egyszínű)</option>
+                    <option value="2">2 szín (+300 Ft)</option>
+                    <option value="3">3 szín (+600 Ft)</option>
+                    <option value="4">4+ szín (+900 Ft)</option>
+                </select>
+            </div>
+        </div>
+
+        <div style="margin-bottom: 10px;">
+            <label>Kívánt szín(ek) megnevezése (javaslat a fájlból – szabadon átírható)</label>
+            <input type="text" id="color" placeholder="pl. Fekete, Fehér" value="Fekete" oninput="calculate()">
+        </div>
+
+        <div class="row">
+            <div class="col">
+                <label>Súly / db (g)</label>
+                <input type="number" id="grams" value="50" min="1" oninput="calculate()">
+            </div>
+            <div class="col">
+                <label>Idő / db (óra)</label>
+                <input type="number" id="hours" value="2" min="0" step="0.1" oninput="calculate()">
+            </div>
+            <div class="col">
+                <label>Darabszám (db)</label>
+                <input type="number" id="qty" value="1" min="1" oninput="calculate()">
+            </div>
+        </div>
+    </div>
+
+    <form class="card" id="orderForm" action="https://formspree.io/f/xpprpbwl" method="POST">
+        <div class="card-title">2. Megrendelés / Ajánlat elküldése</div>
+
+        <div class="row">
+            <div class="col">
+                <label>Neved *</label>
+                <input type="text" name="Megrendelo_Neve" required placeholder="Kiss János">
+            </div>
+            <div class="col">
+                <label>E-mail címed *</label>
+                <input type="email" name="Email" required placeholder="janos@email.hu">
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col">
+                <label>Telefonszám (opcionális)</label>
+                <input type="tel" name="Telefon" placeholder="+36 30 123 4567">
+            </div>
+            <div class="col">
+                <label>Projekt / Modell neve</label>
+                <input type="text" id="jobName" name="Modell_Neve" placeholder="pl. Tartókonzol">
+            </div>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+            <label>Megjegyzés (pl. 3D modell linkje, kitöltés, átvétel módja)</label>
+            <textarea name="Megjegyzes" rows="3" placeholder="Ide írhatod a modell linkjét (pl. MakerWorld / Printables) vagy egyedi kérésedet..."></textarea>
+        </div>
+
+        <input type="hidden" name="Kalkulalt_Vegosszeg" id="hiddenTotal">
+        <input type="hidden" name="Reszletek" id="hiddenDetails">
+
+        <button type="submit" class="submit-btn">📩 AJÁNLAT / MEGRENDELÉS ELKÜLDÉSE</button>
+        <div class="note">Az ajánlatkérés elküldése nem jár fizetési kötelezettséggel, e-mailben egyeztetjük a részleteket.</div>
+    </form>
+</div>
+
+<script>
+    // === ITT ÁLLÍTHATOD BE A SAJÁT ÁRAIDAT (AZ ÜGYFÉL NEM LÁTJA EZEKET) ===
+    const PRICING = {
+        materialPerGram: {
+            "PLA": 18,    // Ft / gramm
+            "PETG": 22,   // Ft / gramm
+            "ABS": 26,    // Ft / gramm
+            "TPU": 32     // Ft / gramm
+        },
+        machineHourRate: 450, // Ft / óra (áram + kopás + munkadíj)
+extraColorFee: 300,   // Felár minden további szín után (Ft)
+setupFee: 500,        // Egyszeri indítási díj (Ft)
+minOrderTotal: 1500   // Minimum rendelési összeg (Ft)
+};
+let isGcodeLocked = false;
+let gcodeColorSummary = "";
+function hexToHungarianColor(hex) {
+const clean = hex.trim().replace("#", "").toUpperCase();
+if (clean.length < 6) return "";
+const r = parseInt(clean.substring(0, 2), 16);
+const g = parseInt(clean.substring(2, 4), 16);
+const b = parseInt(clean.substring(4, 6), 16);
+if (isNaN(r) || isNaN(g) || isNaN(b)) return "#" + clean;
+if (r < 55 && g < 55 && b < 55) return "Fekete";
+if (r > 215 && g > 215 && b > 215) return "Fehér";
+if (Math.abs(r - g) < 25 && Math.abs(g - b) < 25) return "Szürke";
+if (r > 180 && g > 140 && b < 80) return "Sárga / Arany";
+if (r > 180 && g > 80 && b < 70) return "Narancs";
+if (r > 150 && g < 80 && b < 80) return "Piros";
+if (r > 150 && g < 100 && b > 140) return "Rózsaszín / Lila";
+if (b > 140 && r < 90 && g < 120) return "Kék";
+if (b > 140 && g > 140 && r < 90) return "Türkiz / Világoskék";
+if (g > 100 && r < 110 && b < 110) return "Zöld";
+if (r > 100 && g > 50 && b < 50) return "Barna";
+return "#" + clean;
+}
+function setFieldsDisabled(disabled) {
+isGcodeLocked = disabled;
+document.getElementById("grams").disabled = disabled;
+document.getElementById("hours").disabled = disabled;
+document.getElementById("material").disabled = disabled;
+document.getElementById("colorCount").disabled = disabled;
+document.getElementById("clearGcodeBtn").style.display = disabled ? "inline-block" : "none";
+if (!disabled) {
+document.getElementById("gcodeBreakdown").style.display = "none";
+gcodeColorSummary = "";
+}
+}
+function resetGcodeLock(event) {
+if (event) {
+event.preventDefault();
+event.stopPropagation();
+}
+document.getElementById("gcodeFile").value = "";
+document.getElementById("gcodeInfo").innerText = "";
+setFieldsDisabled(false);
+calculate();
+}
+function calculate() {
+const mat = document.getElementById("material").value;
+const singleGrams = Math.max(0, parseFloat(document.getElementById("grams").value) || 0);
+const singleHours = Math.max(0, parseFloat(document.getElementById("hours").value) || 0);
+const qty = Math.max(1, parseInt(document.getElementById("qty").value) || 1);
+const colorCount = Math.max(1, parseInt(document.getElementById("colorCount").value) || 1);
+const colorText = document.getElementById("color").value;
+let selectedPrice = PRICING.materialPerGram.PLA;
+if (mat === "PETG") selectedPrice = PRICING.materialPerGram.PETG;
+if (mat === "ABS") selectedPrice = PRICING.materialPerGram.ABS;
+if (mat === "TPU") selectedPrice = PRICING.materialPerGram.TPU;
+const totalHours = singleHours * qty;
+const totalGrams = singleGrams * qty;
+const extraColorsCost = (colorCount - 1) * PRICING.extraColorFee;
+const singleCost = (singleGrams * selectedPrice) + (singleHours * PRICING.machineHourRate);
+let total = Math.round((singleCost * qty) + PRICING.setupFee + extraColorsCost);
+if (total < PRICING.minOrderTotal) total = PRICING.minOrderTotal;
+const unit = Math.round(total / qty);
+document.getElementById("totalDisplay").innerText = total.toLocaleString("hu-HU") + " Ft";
+document.getElementById("unitDisplay").innerText = "Egységár: " + unit.toLocaleString("hu-HU") + " Ft / db";
+document.getElementById("totalStatsDisplay").innerText =
+"Összesen (" + qty + " db): " + totalHours.toFixed(1) + " óra nyomtatási idő | " + Math.round(totalGrams) + " g anyag";
+const lockFlag = isGcodeLocked ? " [G-code ellenőrzött]" : " [Kézi adat]";
+const breakdownNote = gcodeColorSummary ? " | G-code bontás: " + gcodeColorSummary : "";
+document.getElementById("hiddenTotal").value = total.toLocaleString("hu-HU") + " Ft (" + qty + " db)";
+document.getElementById("hiddenDetails").value =
+"Anyag: " + mat + " (" + colorCount + " szín: " + colorText + ") | Összsúly: " + Math.round(totalGrams) + "g | Összidő: " + totalHours.toFixed(1) + " óra | Darab: " + qty + " db" + breakdownNote + lockFlag;
+}
+function extractSecondsFromText(txt) {
+let sec = 0;
+let currentNum = "";
+const lower = txt.toLowerCase();
+for (let i = 0; i < lower.length; i++) {
+const ch = lower.charAt(i);
+if (ch >= "0" && ch <= "9") {
+currentNum += ch;
+} else if (currentNum.length > 0) {
+const val = parseInt(currentNum, 10);
+if (ch === "d") sec += val * 86400;
+else if (ch === "h") sec += val * 3600;
+else if (ch === "m") sec += val * 60;
+else if (ch === "s") sec += val;
+currentNum = "";
+}
+}
+return sec;
+}
+document.getElementById("gcodeFile").addEventListener("change", function(e) {
+const file = e.target.files.item(0);
+if (!file) return;
+const cleanName = file.name.replace(".gcode", "").replace(".GCODE", "");
+document.getElementById("jobName").value = cleanName;
+document.getElementById("gcodeInfo").innerText = "⏳ Fájl feldolgozása...";
+const reader = new FileReader();
+reader.onload = function(event) {
+const lines = event.target.result.split("\n");
+let totalSeconds = 0;
+let totalGrams = 0;
+let perColorGrams = new Array();
+let filamentTypes = new Array();
+let filamentColors = new Array();
+for (let i = 0; i < lines.length; i++) {
+const line = lines.at(i).trim();
+if (!line.startsWith(";")) continue;
+const lower = line.toLowerCase();
+if ((lower.includes("printing time") || lower.includes("print time")) && line.includes("=")) {
+const rightSide = line.split("=").at(1) || "";
+const sec = extractSecondsFromText(rightSide);
+if (sec > 0) totalSeconds = sec;
+}
+if (lower.startsWith(";time:")) {
+const val = parseFloat(line.split(":").at(1));
+if (!isNaN(val) && val > 0) totalSeconds = val;
+}
+if (lower.includes("filament used") && lower.includes("g") && !lower.includes("total") && line.includes("=")) {
+const rightSide = line.split("=").at(1) || "";
+const items = rightSide.replace(/;/g, ",").split(",");
+let parsedList = new Array();
+let sum = 0;
+for (let j = 0; j < items.length; j++) {
+const val = parseFloat(items.at(j).replace("g", "").replace("G", "").trim());
+if (!isNaN(val)) {
+parsedList.push(val);
+sum += val;
+}
+}
+if (sum > 0) {
+totalGrams = sum;
+perColorGrams = parsedList;
+}
+}
+if (lower.includes("total filament used") && lower.includes("g") && line.includes("=")) {
+const rightSide = line.split("=").at(1) || "";
+const val = parseFloat(rightSide.replace("g", "").replace("G", "").trim());
+if (!isNaN(val) && totalGrams === 0) totalGrams = val;
+}
+const keyPart = lower.split("=").at(0).replace(";", "").trim();
+if (keyPart === "filament_type" && line.includes("=")) {
+const rightSide = line.split("=").at(1) || "";
+filamentTypes = rightSide.replace(/"/g, "").replace(/;/g, ",").split(",").map(s => s.trim().toUpperCase());
+}
+if (keyPart === "filament_colour" && line.includes("=")) {
+const rightSide = line.split("=").at(1) || "";
+filamentColors = rightSide.replace(/"/g, "").replace(/;/g, ",").split(",").map(s => hexToHungarianColor(s));
+}
+}
+let activeDetails = new Array();
+let detectedColorNames = new Array();
+let activeCount = 0;
+for (let k = 0; k < perColorGrams.length; k++) {
+const gVal = perColorGrams.at(k);
+if (gVal > 0) {
+activeCount++;
+const tName = filamentTypes.at(k) || "PLA";
+const cName = filamentColors.at(k) || "";
+if (cName && !detectedColorNames.includes(cName)) {
+detectedColorNames.push(cName);
+}
+activeDetails.push(activeCount + ". szín: " + tName + (cName ? " (" + cName + ")" : "") + " – " + gVal.toFixed(1) + "g");
+}
+}
+if (totalGrams > 0) document.getElementById("grams").value = Math.ceil(totalGrams);
+if (totalSeconds > 0) {
+document.getElementById("hours").value = Math.max(0.1, (totalSeconds / 3600)).toFixed(1);
+}
+const firstMat = filamentTypes.at(0) || "";
+if (firstMat === "PLA" || firstMat === "PETG" || firstMat === "ABS" || firstMat === "TPU") {
+document.getElementById("material").value = firstMat;
+}
+// Javasolt színek beírása a szerkeszthető mezőbe
+if (detectedColorNames.length > 0) {
+document.getElementById("color").value = detectedColorNames.join(", ");
+}
+if (activeCount > 0) {
+const clampedCount = activeCount >= 4 ? "4" : String(activeCount);
+document.getElementById("colorCount").value = clampedCount;
+gcodeColorSummary = activeDetails.join(", ");
+const bd = document.getElementById("gcodeBreakdown");
+bd.innerHTML = activeDetails.join("<br>");
+bd.style.display = "block";
+}
+setFieldsDisabled(true);
+const displayHours = totalSeconds > 0 ? (totalSeconds / 3600).toFixed(1) : "0.0";
+document.getElementById("gcodeInfo").innerText =
+"🔒 Beolvasva (" + Math.max(1, activeCount) + " szín): " + Math.ceil(totalGrams) + " g | " + displayHours + " óra";
+calculate();
+};
+reader.readAsText(file);
+});
+calculate();
+</script>
+</body>
+</html>
