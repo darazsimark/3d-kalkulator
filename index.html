@@ -4,8 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>3D Nyomtatás Kalkulátor &amp; Ajánlatkérés</title>
-    <!-- Kiri:Moto háttér-szeletelő motor -->
-    <script src="https://grid.space"></script>
     <style>
         :root {
             --bg: #0d1117;
@@ -144,7 +142,7 @@
 <div class="container">
     <div class="header">
         <h1>🖨️ 3D NYOMTATÁSI KALKULÁTOR</h1>
-        <p>Töltsd fel a .gcode vagy .stl fájlt az automatikus szeleteléshez és árajánlathoz!</p>
+        <p>Töltsd fel a .gcode fájlt vagy add meg az adatokat az azonnali árajánlathoz!</p>
         <div class="price-box">
             <div class="price-label">Becsült végösszeg</div>
             <div class="price-value" id="totalDisplay">1 500 Ft</div>
@@ -156,13 +154,13 @@
     <div class="card">
         <div class="card-title">1. Nyomtatási paraméterek</div>
         
-        <label class="upload-zone" for="modelFile">
-            <div>📂 <strong>.gcode vagy .stl fájl betöltése</strong></div>
-            <div style="font-size: 12px; color: var(--muted); margin-top: 4px;">Az .stl fájlokat a beépített motor automatikusan leszeleteli a böngésződben.</div>
+        <label class="upload-zone" for="gcodeFile">
+            <div>📂 <strong>.gcode fájl betöltése</strong> (automatikus kitöltés és zárolás)</div>
+            <div style="font-size: 12px; color: var(--muted); margin-top: 4px;">Többszínű (AMS) fájlokat és színeket is automatikusan felismer.</div>
             <div class="gcode-status" id="gcodeInfo"></div>
             <div class="gcode-breakdown" id="gcodeBreakdown"></div>
-            <button type="button" class="clear-btn" id="clearGcodeBtn" onclick="resetFileLock(event)">✖ Fájl törlése (kézi szerkesztés)</button>
-            <input type="file" id="modelFile" accept=".gcode,.stl">
+            <button type="button" class="clear-btn" id="clearGcodeBtn" onclick="resetGcodeLock(event)">✖ Fájl törlése (kézi szerkesztés)</button>
+            <input type="file" id="gcodeFile" accept=".gcode">
         </label>
 
         <div class="row">
@@ -246,32 +244,20 @@
 </div>
 
 <script>
-    // === 1. ÁRAK BEÁLLÍTÁSA ===
+    // === ITT ÁLLÍTHATOD BE A SAJÁT ÁRAIDAT (AZ ÜGYFÉL NEM LÁTJA EZEKET) ===
     const PRICING = {
         materialPerGram: {
-            "PLA": 18,
-            "PETG": 22,
-            "ABS": 26,
-            "TPU": 32
+            "PLA": 18,    // Ft / gramm
+            "PETG": 22,   // Ft / gramm
+            "ABS": 26,    // Ft / gramm
+            "TPU": 32     // Ft / gramm
         },
-        machineHourRate: 450,
-        extraColorFee: 300,
-        setupFee: 500,
-        minOrderTotal: 1500
-    };
-// === 2. KIRI:MOTO ALAPÉRTELMEZETT SZELETELÉSI PROFIL (STL-HEZ) ===
-const SLICER_PROFILE = {
-layerHeight: 0.2,      // Rétegvastagság (mm)
-infillDensity: 0.15,   // Kitöltés (0.15 = 15%)
-shellCount: 3,         // Falak száma
-printSpeed: 60,        // Nyomtatási sebesség (mm/s)
-filamentDensity: 1.24, // Sűrűség (g/cm3 - PLA alap)
-bedWidth: 256,         // Tálca X (mm)
-bedDepth: 256,         // Tálca Y (mm)
-bedHeight: 256         // Tálca Z (mm)
+        machineHourRate: 450, // Ft / óra (áram + kopás + munkadíj)
+extraColorFee: 300,   // Felár minden további szín után (Ft)
+setupFee: 500,        // Egyszeri indítási díj (Ft)
+minOrderTotal: 1500   // Minimum rendelési összeg (Ft)
 };
-let isFileLocked = false;
-let fileSourceType = "";
+let isGcodeLocked = false;
 let gcodeColorSummary = "";
 function hexToHungarianColor(hex) {
 const clean = hex.trim().replace("#", "").toUpperCase();
@@ -293,27 +279,26 @@ if (g > 100 && r < 110 && b < 110) return "Zöld";
 if (r > 100 && g > 50 && b < 50) return "Barna";
 return "#" + clean;
 }
-function setFieldsDisabled(disabled, lockMaterialToo) {
-isFileLocked = disabled;
+function setFieldsDisabled(disabled) {
+isGcodeLocked = disabled;
 document.getElementById("grams").disabled = disabled;
 document.getElementById("hours").disabled = disabled;
-document.getElementById("material").disabled = disabled && lockMaterialToo;
-document.getElementById("colorCount").disabled = disabled && lockMaterialToo;
+document.getElementById("material").disabled = disabled;
+document.getElementById("colorCount").disabled = disabled;
 document.getElementById("clearGcodeBtn").style.display = disabled ? "inline-block" : "none";
 if (!disabled) {
 document.getElementById("gcodeBreakdown").style.display = "none";
 gcodeColorSummary = "";
-fileSourceType = "";
 }
 }
-function resetFileLock(event) {
+function resetGcodeLock(event) {
 if (event) {
 event.preventDefault();
 event.stopPropagation();
 }
-document.getElementById("modelFile").value = "";
+document.getElementById("gcodeFile").value = "";
 document.getElementById("gcodeInfo").innerText = "";
-setFieldsDisabled(false, false);
+setFieldsDisabled(false);
 calculate();
 }
 function calculate() {
@@ -338,8 +323,8 @@ document.getElementById("totalDisplay").innerText = total.toLocaleString("hu-HU"
 document.getElementById("unitDisplay").innerText = "Egységár: " + unit.toLocaleString("hu-HU") + " Ft / db";
 document.getElementById("totalStatsDisplay").innerText =
 "Összesen (" + qty + " db): " + totalHours.toFixed(1) + " óra nyomtatási idő | " + Math.round(totalGrams) + " g anyag";
-const lockFlag = isFileLocked ? " [" + fileSourceType + " ellenőrzött]" : " [Kézi adat]";
-const breakdownNote = gcodeColorSummary ? " | Részletek: " + gcodeColorSummary : "";
+const lockFlag = isGcodeLocked ? " [G-code ellenőrzött]" : " [Kézi adat]";
+const breakdownNote = gcodeColorSummary ? " | G-code bontás: " + gcodeColorSummary : "";
 document.getElementById("hiddenTotal").value = total.toLocaleString("hu-HU") + " Ft (" + qty + " db)";
 document.getElementById("hiddenDetails").value =
 "Anyag: " + mat + " (" + colorCount + " szín: " + colorText + ") | Összsúly: " + Math.round(totalGrams) + "g | Összidő: " + totalHours.toFixed(1) + " óra | Darab: " + qty + " db" + breakdownNote + lockFlag;
@@ -363,12 +348,17 @@ currentNum = "";
 }
 return sec;
 }
-// Közös G-code szövegfeldolgozó (saját fájlnál és Kiri:Moto kimenetnél is használjuk)
-function processGcodeText(gcodeText, fromStlSlicer) {
-const lines = gcodeText.split("\n");
+document.getElementById("gcodeFile").addEventListener("change", function(e) {
+const file = e.target.files.item(0);
+if (!file) return;
+const cleanName = file.name.replace(".gcode", "").replace(".GCODE", "");
+document.getElementById("jobName").value = cleanName;
+document.getElementById("gcodeInfo").innerText = "⏳ Fájl feldolgozása...";
+const reader = new FileReader();
+reader.onload = function(event) {
+const lines = event.target.result.split("\n");
 let totalSeconds = 0;
 let totalGrams = 0;
-let totalMm = 0;
 let perColorGrams = new Array();
 let filamentTypes = new Array();
 let filamentColors = new Array();
@@ -383,11 +373,6 @@ if (sec > 0) totalSeconds = sec;
 }
 if (lower.startsWith(";time:")) {
 const val = parseFloat(line.split(":").at(1));
-if (!isNaN(val) && val > 0) totalSeconds = val;
-}
-// Kiri:Moto időformátum (pl. "; time = 3600")
-if (lower.startsWith("; time =")) {
-const val = parseFloat(line.split("=").at(1));
 if (!isNaN(val) && val > 0) totalSeconds = val;
 }
 if (lower.includes("filament used") && lower.includes("g") && !lower.includes("total") && line.includes("=")) {
@@ -412,12 +397,6 @@ const rightSide = line.split("=").at(1) || "";
 const val = parseFloat(rightSide.replace("g", "").replace("G", "").trim());
 if (!isNaN(val) && totalGrams === 0) totalGrams = val;
 }
-// Kiri:Moto filament hossz (mm) -> grammra váltás (1.75mm átmérőnél: 1m = ~2.98g)
-if ((lower.startsWith("; filament =") || lower.includes("filament used [mm]")) && line.includes("=")) {
-const rightSide = line.split("=").at(1) || "";
-const mmVal = parseFloat(rightSide.replace("mm", "").trim());
-if (!isNaN(mmVal) && mmVal > 0) totalMm = mmVal;
-}
 const keyPart = lower.split("=").at(0).replace(";", "").trim();
 if (keyPart === "filament_type" && line.includes("=")) {
 const rightSide = line.split("=").at(1) || "";
@@ -427,11 +406,6 @@ if (keyPart === "filament_colour" && line.includes("=")) {
 const rightSide = line.split("=").at(1) || "";
 filamentColors = rightSide.replace(/"/g, "").replace(/;/g, ",").split(",").map(s => hexToHungarianColor(s));
 }
-}
-if (totalGrams === 0 && totalMm > 0) {
-// 1.75 mm-es szál keresztmetszete = 2.405 mm2
-const volumeCm3 = (totalMm * 2.405) / 1000.0;
-totalGrams = volumeCm3 * SLICER_PROFILE.filamentDensity;
 }
 let activeDetails = new Array();
 let detectedColorNames = new Array();
@@ -452,11 +426,11 @@ if (totalGrams > 0) document.getElementById("grams").value = Math.ceil(totalGram
 if (totalSeconds > 0) {
 document.getElementById("hours").value = Math.max(0.1, (totalSeconds / 3600)).toFixed(1);
 }
-if (!fromStlSlicer) {
 const firstMat = filamentTypes.at(0) || "";
 if (firstMat === "PLA" || firstMat === "PETG" || firstMat === "ABS" || firstMat === "TPU") {
 document.getElementById("material").value = firstMat;
 }
+// Javasolt színek beírása a szerkeszthető mezőbe
 if (detectedColorNames.length > 0) {
 document.getElementById("color").value = detectedColorNames.join(", ");
 }
@@ -468,87 +442,14 @@ const bd = document.getElementById("gcodeBreakdown");
 bd.innerHTML = activeDetails.join("<br>");
 bd.style.display = "block";
 }
-}
-fileSourceType = fromStlSlicer ? "STL-KiriMoto" : "G-code";
-setFieldsDisabled(true, !fromStlSlicer);
+setFieldsDisabled(true);
 const displayHours = totalSeconds > 0 ? (totalSeconds / 3600).toFixed(1) : "0.0";
-const labelPrefix = fromStlSlicer ? "⚙️ Kiri:Moto leszeletelte" : "🔒 G-code beolvasva";
 document.getElementById("gcodeInfo").innerText =
-labelPrefix + ": " + Math.ceil(totalGrams) + " g | " + displayHours + " óra";
+"🔒 Beolvasva (" + Math.max(1, activeCount) + " szín): " + Math.ceil(totalGrams) + " g | " + displayHours + " óra";
 calculate();
-}
-// Fájl feltöltés figyelése (.gcode és .stl)
-document.getElementById("modelFile").addEventListener("change", function(e) {
-const file = e.target.files.item(0);
-if (!file) return;
-const fileNameLower = file.name.toLowerCase();
-const cleanName = file.name.replace(/.[^/.]+$/, "");
-document.getElementById("jobName").value = cleanName;
-if (fileNameLower.endsWith(".gcode")) {
-document.getElementById("gcodeInfo").innerText = "⏳ G-code feldolgozása...";
-const reader = new FileReader();
-reader.onload = function(event) {
-processGcodeText(event.target.result, false);
 };
 reader.readAsText(file);
-} else if (fileNameLower.endsWith(".stl")) {
-document.getElementById("gcodeInfo").innerText = "⏳ STL szeletelése Kiri:Moto motorral (ez eltarthat pár másodpercig)...";
-const reader = new FileReader();
-reader.onload = function(event) {
-sliceStlWithKiriMoto(event.target.result);
-};
-reader.readAsArrayBuffer(file);
-}
 });
-// Kiri:Moto Engine API hívás STL szeleteléséhez
-function sliceStlWithKiriMoto(arrayBuffer) {
-try {
-if (typeof kiri === "undefined" || !kiri.newEngine) {
-document.getElementById("gcodeInfo").innerText = "⚠️ A Kiri:Moto motor még töltődik, próbáld újra 3 másodperc múlva!";
-return;
-}
-const eng = kiri.newEngine();
-eng.setListener(function(msg) {
-if (msg && msg.progress) {
-const pct = Math.round(msg.progress * 100);
-document.getElementById("gcodeInfo").innerText = "⏳ Szeletelés folyamatban: " + pct + "%";
-}
-});
-eng.parse(arrayBuffer)
-.then(function() {
-return eng.setDevice({
-bedWidth: SLICER_PROFILE.bedWidth,
-bedDepth: SLICER_PROFILE.bedDepth,
-maxHeight: SLICER_PROFILE.bedHeight
-});
-})
-.then(function() {
-return eng.setProcess({
-sliceHeight: SLICER_PROFILE.layerHeight,
-sliceShells: SLICER_PROFILE.shellCount,
-sliceFillSparse: SLICER_PROFILE.infillDensity,
-outputFeedrate: SLICER_PROFILE.printSpeed
-});
-})
-.then(function() {
-return eng.slice();
-})
-.then(function() {
-return eng.prepare();
-})
-.then(function() {
-return eng.export();
-})
-.then(function(generatedGcode) {
-processGcodeText(generatedGcode, true);
-})
-.catch(function(err) {
-document.getElementById("gcodeInfo").innerText = "⚠️ Hiba az STL szeletelésekor (túl nagy vagy sérült modell).";
-});
-} catch (err) {
-document.getElementById("gcodeInfo").innerText = "⚠️ Nem sikerült elindítani a szeletelő motort.";
-}
-}
 calculate();
 </script>
 </body>
