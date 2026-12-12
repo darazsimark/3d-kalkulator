@@ -292,15 +292,25 @@ gcodeColorSummary = "";
 }
 }
 function resetGcodeLock(event) {
-if (event) {
-event.preventDefault();
-event.stopPropagation();
-}
-document.getElementById("gcodeFile").value = "";
-document.getElementById("gcodeInfo").innerText = "";
-setFieldsDisabled(false);
-calculate();
-}
+        if (event) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+        document.getElementById("gcodeFile").value = "";
+        document.getElementById("gcodeInfo").innerText = "";
+        
+        // Összes mező kiürítése és alaphelyzetbe állítása
+        document.getElementById("grams").value = "";
+        document.getElementById("hours").value = "";
+        document.getElementById("qty").value = "";
+        document.getElementById("color").value = "";
+        document.getElementById("jobName").value = "";
+        document.getElementById("material").value = "PLA";
+        document.getElementById("colorCount").value = "1";
+
+        setFieldsDisabled(false);
+        calculate();
+    }
 function calculate() {
 const mat = document.getElementById("material").value;
 const singleGrams = Math.max(0, parseFloat(document.getElementById("grams").value) || 0);
