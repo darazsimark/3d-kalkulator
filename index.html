@@ -204,18 +204,17 @@
     </div>
 
     <!-- IDE ÍRD BE A SAJÁT E-MAIL CÍMEDET A FORMSUBMIT.CO/ UTÁN! -->
-    <form class="card" id="orderForm" action="https://formsubmit.co/1175ab88ca4e27065f5b675d48675771" method="POST" enctype="multipart/form-data" onsubmit="handleFormSubmit()">
+    <form class="card" id="orderForm" action="https://formsubmit.co/1175ab88ca4e27065f5b675d48675771" method="POST" enctype="multipart/form-data">
         <div class="card-title">2. Megrendelés / Ajánlat elküldése</div>
 
         <div class="row">
-                        <div class="col">
+            <div class="col">
                 <label>Neved *</label>
-                <input type="text" id="customerName" name="Megrendelő neve" required placeholder="Kiss János" oninput="calculate()">
+                <input type="text" name="Megrendelo_Neve" required placeholder="Kiss János">
             </div>
-
             <div class="col">
                 <label>E-mail címed *</label>
-                <input type="email" name="email" required placeholder="janos@email.hu">
+                <input type="email" name="Email" required placeholder="janos@email.hu">
             </div>
         </div>
 
@@ -226,20 +225,20 @@
             </div>
             <div class="col">
                 <label>Projekt / Modell neve</label>
-                <input type="text" id="jobName" name="Modell neve" placeholder="pl. Tartókonzol">
+                <input type="text" id="jobName" name="Modell_Neve" placeholder="pl. Tartókonzol">
             </div>
         </div>
 
         <div style="margin-bottom: 12px;">
             <label>Megjegyzés (pl. 3D modell linkje, kitöltés, átvétel módja)</label>
-            <textarea name="Megjegyzés" rows="3" placeholder="Ide írhatod a modell linkjét (pl. MakerWorld / Printables) vagy egyedi kérésedet..."></textarea>
+            <textarea name="Megjegyzes" rows="3" placeholder="Ide írhatod a modell linkjét (pl. MakerWorld / Printables) vagy egyedi kérésedet..."></textarea>
         </div>
 
         <input type="file" id="gcodeFile" name="attachment" accept=".gcode" style="display: none;">
-        <input type="hidden" name="Kalkulált végösszeg" id="hiddenTotal">
-        <input type="hidden" name="Részletek" id="hiddenDetails">
+        <input type="hidden" name="Kalkulalt_Vegosszeg" id="hiddenTotal">
+        <input type="hidden" name="Reszletek" id="hiddenDetails">
         <input type="hidden" name="_subject" value="Új 3D nyomtatási ajánlatkérés">
-        <input type="hidden" name="_autoresponse" id="hiddenAutoresponse" value="Köszönjük a 3D nyomtatási ajánlatkérésedet!">
+        <input type="hidden" name="_captcha" value="false">
 
         <button type="submit" id="submitBtn" class="submit-btn">📩 AJÁNLAT / MEGRENDELÉS ELKÜLDÉSE</button>
         <div class="note">Az ajánlatkérés elküldése nem jár fizetési kötelezettséggel, e-mailben egyeztetjük a részleteket.</div>
@@ -310,14 +309,7 @@ document.getElementById("colorCount").value = "1";
 setFieldsDisabled(false);
 calculate();
 }
-    function handleFormSubmit() {
-        const btn = document.getElementById("submitBtn");
-        btn.disabled = true;
-        btn.innerText = "⏳ Ajánlat és fájl küldése folyamatban...";
-
-        downloadReceipt();
-    }
-        function calculate() {
+    function calculate() {
         const mat = document.getElementById("material").value;
         const singleGrams = Math.max(0, parseFloat(document.getElementById("grams").value) || 0);
         const singleHours = Math.max(0, parseFloat(document.getElementById("hours").value) || 0);
@@ -359,10 +351,7 @@ calculate();
             "Darabszám: " + qty + " db" + nl +
             "Forrás: " + lockFlag +
             formattedBreakdown;
-
-        const custInput = document.getElementById("customerName");
-        const custName = custInput && custInput.value.trim() ? custInput.value.trim() : "Megrendelő";
-            }
+    }
 function extractSecondsFromText(txt) {
 let sec = 0;
 let currentNum = "";
@@ -484,7 +473,3 @@ calculate();
 reader.readAsText(file);
 });
 calculate();
-
-</script>
-</body>
-</html>
