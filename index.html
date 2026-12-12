@@ -204,7 +204,7 @@
     </div>
 
     <!-- IDE ÍRD BE A SAJÁT E-MAIL CÍMEDET A FORMSUBMIT.CO/ UTÁN! -->
-    <form class="card" id="orderForm" action="https://formsubmit.co/darazsimark@gmail.com" method="POST" enctype="multipart/form-data" onsubmit="downloadReceipt()">
+    <form class="card" id="orderForm" action="https://formsubmit.co/1175ab88ca4e27065f5b675d48675771" method="POST" enctype="multipart/form-data" onsubmit="handleFormSubmit()">
         <div class="card-title">2. Megrendelés / Ajánlat elküldése</div>
 
         <div class="row">
@@ -310,30 +310,12 @@ document.getElementById("colorCount").value = "1";
 setFieldsDisabled(false);
 calculate();
 }
-function downloadReceipt() {
-        const custName = document.getElementById("customerName").value || "Megrendelő";
-        const total = document.getElementById("hiddenTotal").value;
-        const details = document.getElementById("hiddenDetails").value;
-        const job = document.getElementById("jobName").value || "Egyedi 3D nyomtatás";
-        const nl = String.fromCharCode(10);
+    function handleFormSubmit() {
+        const btn = document.getElementById("submitBtn");
+        btn.disabled = true;
+        btn.innerText = "⏳ Ajánlat és fájl küldése folyamatban...";
 
-        const text = 
-            "=== 3D NYOMTATÁSI AJÁNLATKÉRÉS BIZONYLAT ===" + nl + nl +
-            "Kedves " + custName + "!" + nl +
-            "Köszönöm a megkeresést! Az alábbi adatokkal rögzítettem az igényedet:" + nl + nl +
-            "Projekt neve: " + job + nl +
-            "Becsült végösszeg: " + total + nl + nl +
-            "Részletek:" + nl + details + nl + nl +
-            "Hamarosan felveszem veled a kapcsolatot e-mailben!" + nl +
-            "Dátum: " + new Date().toLocaleDateString("hu-HU");
-
-        const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(blob);
-        link.download = "3D_Ajanlat_Bizonylat.txt";
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        downloadReceipt();
     }
         function calculate() {
         const mat = document.getElementById("material").value;
