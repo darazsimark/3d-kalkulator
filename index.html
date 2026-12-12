@@ -75,7 +75,6 @@
             margin-bottom: 12px;
         }
         .upload-zone:hover { background: rgba(0, 229, 255, 0.08); }
-        .upload-zone input { display: none; }
         .gcode-status { font-size: 12px; color: var(--primary); margin-top: 6px; font-weight: 600; }
         .gcode-breakdown {
             margin-top: 8px;
@@ -134,10 +133,6 @@
             transition: opacity 0.2s;
         }
         button.submit-btn:hover { opacity: 0.9; }
-        button.submit-btn:disabled {
-            opacity: 0.5;
-            cursor: wait;
-        }
         .note { font-size: 11px; color: var(--muted); text-align: center; margin-top: 8px; }
     </style>
 </head>
@@ -164,7 +159,6 @@
             <div class="gcode-status" id="gcodeInfo"></div>
             <div class="gcode-breakdown" id="gcodeBreakdown"></div>
             <button type="button" class="clear-btn" id="clearGcodeBtn" onclick="resetGcodeLock(event)">✖ Fájl törlése (kézi szerkesztés)</button>
-            <input type="file" id="gcodeFile" accept=".gcode">
         </label>
 
         <div class="row">
@@ -209,7 +203,8 @@
         </div>
     </div>
 
-    <form class="card" id="orderForm" action="https://formspree.io/f/xpprpbwl" method="POST">
+    <!-- IDE ÍRD BE A SAJÁT E-MAIL CÍMEDET A FORMSUBMIT.CO/ UTÁN! -->
+    <form class="card" id="orderForm" action="https://formsubmit.co/darazsimark@gmail.com" method="POST" enctype="multipart/form-data">
         <div class="card-title">2. Megrendelés / Ajánlat elküldése</div>
 
         <div class="row">
@@ -239,9 +234,11 @@
             <textarea name="Megjegyzés:" rows="3" placeholder="Ide írhatod a modell linkjét (pl. MakerWorld / Printables) vagy egyedi kérésedet..."></textarea>
         </div>
 
+        <input type="file" id="gcodeFile" name="attachment" accept=".gcode" style="display: none;">
         <input type="hidden" name="Kalkulált végösszeg:" id="hiddenTotal">
-        <input type="hidden" name="Reszletek" id="hiddenDetails">
-        <input type="hidden" name="Gcode letöltési link:" id="hiddenFileUrl" value="Nincs feltöltött fájl">
+        <input type="hidden" name="Részletek:" id="hiddenDetails">
+        <input type="hidden" name="_subject" value="Új 3D nyomtatási ajánlatkérés">
+        <input type="hidden" name="_captcha" value="false">
 
         <button type="submit" id="submitBtn" class="submit-btn">📩 AJÁNLAT / MEGRENDELÉS ELKÜLDÉSE</button>
         <div class="note">Az ajánlatkérés elküldése nem jár fizetési kötelezettséggel, e-mailben egyeztetjük a részleteket.</div>
@@ -256,7 +253,7 @@
             "ABS": 26,
             "TPU": 32
         },
-        machineHourRate: 450,
+machineHourRate: 450,
 extraColorFee: 300,
 setupFee: 500,
 minOrderTotal: 1500
@@ -302,7 +299,6 @@ event.stopPropagation();
 }
 document.getElementById("gcodeFile").value = "";
 document.getElementById("gcodeInfo").innerText = "";
-document.getElementById("hiddenFileUrl").value = "Nincs feltöltött fájl";
 document.getElementById("grams").value = "";
 document.getElementById("hours").value = "";
 document.getElementById("qty").value = "";
@@ -365,7 +361,7 @@ const file = e.target.files.item(0);
 if (!file) return;
 const cleanName = file.name.replace(".gcode", "").replace(".GCODE", "");
 document.getElementById("jobName").value = cleanName;
-document.getElementById("gcodeInfo").innerText = "⏳ Fájl feldolgozása és csatolása...";
+document.getElementById("gcodeInfo").innerText = "⏳ Fájl feldolgozása...";
 const reader = new FileReader();
 reader.onload = function(event) {
 const lines = event.target.result.split("\n");
@@ -455,73 +451,13 @@ bd.style.display = "block";
 }
 setFieldsDisabled(true);
 const displayHours = totalSeconds > 0 ? (totalSeconds / 3600).toFixed(1) : "0.0";
-const baseStatusText = "🔒 Beolvasva (" + Math.max(1, activeCount) + " szín): " + Math.ceil(totalGrams) + " g | " + displayHours + " óra";
-document.getElementById("gcodeInfo").innerText = baseStatusText + " | ⏳ Fájl feltöltése...";
+const baseStatusText = "🔒 Beolvasva (" + Math.max(1, activeCount) + " szín): " + Math.ceil(totalGrams) + " g <br> " + displayHours + " óra";
+document.getElementById("gcodeInfo").innerText = baseStatusText + " <br> ✅ Fájl csatolva";
 calculate();
-              // 1. Próbálkozás: Litterbox (72 órás tárolás) - darabokból összerakott API cím
-            const submitBtn = document.getElementById("submitBtn");
-            submitBtn.disabled = true;
-            submitBtn.innerText = "⏳ Fájl csatolása folyamatban...";
-
-            const lbUrl = "https://" + "litterbox.catbox.moe" + "/resources/internals/api.php";
-            const tmpUrl = "https://" + "tmpfiles.org" + "/api/v1/upload";
-
-            const lbData = new FormData();
-            lbData.append("reqtype", "fileupload");
-            lbData.append("time", "72h");
-            lbData.append("fileToUpload", file);
-
-            fetch(lbUrl, {
-                method: "POST",
-                body: lbData
-            })
-            .then(function(res) { return res.text(); })
-            .then(function(urlText) {
-                const cleanUrl = urlText.trim();
-                if (cleanUrl.startsWith("http")) {
-                    document.getElementById("hiddenFileUrl").value = cleanUrl + " (72 óráig elérhető)";
-                    document.getElementById("gcodeInfo").innerText = baseStatusText + " | ✅ Fájl csatolva";
-                    submitBtn.disabled = false;
-                    submitBtn.innerText = "📩 AJÁNLAT / MEGRENDELÉS ELKÜLDÉSE";
-                } else {
-                    throw new Error("Litterbox hiba");
-                }
-            })
-            .catch(function() {
-                // 2. Tartalék: tmpfiles.org API
-                const tmpData = new FormData();
-                tmpData.append("file", file);
-
-                fetch(tmpUrl, {
-                    method: "POST",
-                    body: tmpData
-                })
-                .then(function(res) { return res.json(); })
-                .then(function(json) {
-                    if (json && json.data && json.data.url) {
-                        const raw = json.data.url;
-                        const directUrl = raw.replace("tmpfiles.org/", "tmpfiles.org/dl/");
-                        document.getElementById("hiddenFileUrl").value = directUrl + " (1 óráig elérhető)";
-                        document.getElementById("gcodeInfo").innerText = baseStatusText + " | ✅ Fájl csatolva";
-                    } else {
-                        document.getElementById("hiddenFileUrl").value = "A feltöltés nem sikerült (kérd el e-mailben)";
-                        document.getElementById("gcodeInfo").innerText = baseStatusText + " | ⚠️ Fájl link nélkül";
-                    }
-                })
-                .catch(function() {
-                    document.getElementById("hiddenFileUrl").value = "Hálózati hiba (kérd el e-mailben)";
-                    document.getElementById("gcodeInfo").innerText = baseStatusText + " | ⚠️ Fájl link nélkül";
-                })
-                .finally(function() {
-                    submitBtn.disabled = false;
-                    submitBtn.innerText = "📩 AJÁNLAT / MEGRENDELÉS ELKÜLDÉSE";
-                });
-            });
-        };
-        reader.readAsText(file);
-    });
-
-    calculate();
+};
+reader.readAsText(file);
+});
+calculate();
 </script>
 </body>
 </html>
