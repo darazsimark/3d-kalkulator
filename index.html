@@ -458,43 +458,66 @@ const displayHours = totalSeconds > 0 ? (totalSeconds / 3600).toFixed(1) : "0.0"
 const baseStatusText = "🔒 Beolvasva (" + Math.max(1, activeCount) + " szín): " + Math.ceil(totalGrams) + " g | " + displayHours + " óra";
 document.getElementById("gcodeInfo").innerText = baseStatusText + " | ⏳ Fájl feltöltése...";
 calculate();
-// Háttérfeltöltés a Litterbox (catbox.moe) 72 órás szerverére
-const submitBtn = document.getElementById("submitBtn");
-submitBtn.disabled = true;
-submitBtn.innerText = "⏳ Fájl csatolása folyamatban...";
-const formData = new FormData();
-formData.append("reqtype", "fileupload");
-formData.append("time", "72h");
-formData.append("fileToUpload", file);
-fetch("catbox.moe", {
-method: "POST",
-body: formData
-})
-.then(function(response) {
-return response.text();
-})
-.then(function(urlText) {
-const cleanUrl = urlText.trim();
-if (cleanUrl.startsWith("http")) {
-document.getElementById("hiddenFileUrl").value = cleanUrl + " (72 óráig elérhető)";
-document.getElementById("gcodeInfo").innerText = baseStatusText + " | ✅ Fájl csatolva";
-} else {
-document.getElementById("hiddenFileUrl").value = "A feltöltés nem sikerült (kérd el e-mailben)";
-document.getElementById("gcodeInfo").innerText = baseStatusText;
-}
-})
-.catch(function() {
-document.getElementById("hiddenFileUrl").value = "Hálózati hiba a feltöltéskor (kérd el e-mailben)";
-document.getElementById("gcodeInfo").innerText = baseStatusText;
-})
-.finally(function() {
-submitBtn.disabled = false;
-submitBtn.innerText = "📩 AJÁNLAT / MEGRENDELÉS ELKÜLDÉSE";
-});
-};
-reader.readAsText(file);
-});
-calculate();
+            // 1. Próbálkozás: Litterbox (72 órás tárolás)
+            const submitBtn = document.getElementById("submitBtn");
+            submitBtn.disabled = true;
+            submitBtn.innerText = "⏳ Fájl csatolása folyamatban...";
+
+            const lbData = new FormData();
+            lbData.append("reqtype", "fileupload");
+            lbData.append("time", "72h");
+            lbData.append("fileToUpload", file);
+
+            fetch("https://catbox.moe", {
+                method: "POST",
+                body: lbData
+            })
+            .then(function(res) { return res.text(); })
+            .then(function(urlText) {
+                const cleanUrl = urlText.trim();
+                if (cleanUrl.startsWith("http")) {
+                    document.getElementById("hiddenFileUrl").value = cleanUrl + " (72 óráig elérhető)";
+                    document.getElementById("gcodeInfo").innerText = baseStatusText + " | ✅ Fájl csatolva";
+                    submitBtn.disabled = false;
+                    submitBtn.innerText = "📩 AJÁNLAT / MEGRENDELÉS ELKÜLDÉSE";
+                } else {
+                    throw new Error("Litterbox válasz hiba");
+                }
+            })
+            .catch(function() {
+                // 2. Tartalék: tmpfiles.org (ha a Litterboxot blokkolja a böngésző)
+                const tmpData = new FormData();
+                tmpData.append("file", file);
+
+                fetch("https://tmpfiles.org", {
+                    method: "POST",
+                    body: tmpData
+                })
+                .then(function(res) { return res.json(); })
+                .then(function(json) {
+                    if (json && json.data && json.data.url) {
+                        const directUrl = json.data.url.replace("tmpfiles.org/", "tmpfiles.org/dl/");
+                        document.getElementById("hiddenFileUrl").value = directUrl + " (1 óráig elérhető)";
+                        document.getElementById("gcodeInfo").innerText = baseStatusText + " | ✅ Fájl csatolva";
+                    } else {
+                        document.getElementById("hiddenFileUrl").value = "A feltöltés nem sikerült (kérd el e-mailben)";
+                        document.getElementById("gcodeInfo").innerText = baseStatusText + " | ⚠️ Fájl link nélkül";
+                    }
+                })
+                .catch(function() {
+                    document.getElementById("hiddenFileUrl").value = "Hálózati hiba (kérd el e-mailben)";
+                    document.getElementById("gcodeInfo").innerText = baseStatusText + " | ⚠️ Fájl link nélkül";
+                })
+                .finally(function() {
+                    submitBtn.disabled = false;
+                    submitBtn.innerText = "📩 AJÁNLAT / MEGRENDELÉS ELKÜLDÉSE";
+                });
+            });
+        };
+        reader.readAsText(file);
+    });
+
+    calculate();
 </script>
 </body>
 </html>
